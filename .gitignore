@@ -5,3 +5,6 @@
 /usb_mouse_jiggler/build/
 compile.log
 __pycache__/
+/usb_ai_hid/build/
+# Wi-Fi credentials and API token for the AI HID firmware
+/usb_ai_hid/secrets.h
