@@ -1,9 +1,8 @@
 # Makefile — build and flash firmware for the Seeed XIAO ESP32-S3.
 #
-#   make setup                 install arduino-cli's ESP32 core and libraries (pinned)
-#   make                       compile the mouse jiggler, write dist/<name>-full.bin
-#   make DEVICE=ai-hid         same for the AI keyboard + mouse (needs secrets.h)
-#   make flash PORT=/dev/ttyACM0 [DEVICE=ai-hid]
+#   make setup                 install arduino-cli's ESP32 core (pinned)
+#   make                       compile, write dist/<name>-full.bin
+#   make flash PORT=/dev/ttyACM0
 #   make clean
 #
 # FQBN and versions come from build.env, the same file CI reads.
@@ -11,17 +10,9 @@
 
 include build.env
 
-DEVICE  ?= mouse
-ifeq ($(DEVICE),mouse)
-SKETCH  := usb_mouse_jiggler
-else ifeq ($(DEVICE),ai-hid)
-SKETCH  := usb_ai_hid
-else
-$(error DEVICE must be mouse or ai-hid, not '$(DEVICE)')
-endif
-OUTDIR  := build-out/$(DEVICE)
+OUTDIR  := build-out
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-IMAGE   := dist/usb-$(DEVICE)-xiao-$(CHIP)-$(VERSION)-full.bin
+IMAGE   := dist/usb-mouse-xiao-$(CHIP)-$(VERSION)-full.bin
 PORT    ?=
 BAUD    ?= 921600
 
@@ -34,7 +25,6 @@ setup:
 	  https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 	arduino-cli core update-index
 	arduino-cli core install "esp32:esp32@$(CORE_VERSION)"
-	arduino-cli lib install "ArduinoJson@$(ARDUINOJSON_VERSION)"
 
 build:
 	arduino-cli compile --fqbn "$(FQBN)" --warnings default --output-dir $(OUTDIR) $(SKETCH)
@@ -42,7 +32,7 @@ build:
 image: build
 	SKETCH=$(SKETCH) bash scripts/make-full-image.sh $(OUTDIR) $(IMAGE)
 
-# Writes the trimmed image at 0x0. Never flash build-out/*/*.merged.bin: it is
+# Writes the trimmed image at 0x0. Never flash build-out/*.merged.bin: it is
 # padded to the whole chip. The firmware has no serial port, so put the board in
 # download mode first: hold BOOT while plugging in the USB cable.
 flash: image
@@ -53,4 +43,4 @@ clean:
 	rm -rf build-out dist
 
 help:
-	@sed -n '3,8p' $(firstword $(MAKEFILE_LIST))
+	@sed -n '3,6p' $(firstword $(MAKEFILE_LIST))
